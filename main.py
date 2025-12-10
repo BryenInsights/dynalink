@@ -1113,3 +1113,11 @@ if __name__ == "__main__":
     import uvicorn
 
     uvicorn.run(app, host="0.0.0.0", port=8000)
+
+
+@app.get("/version")
+async def version():
+    return {
+        "version": "1.0.1",  # increment this each deploy
+        "endpoints": [route.path for route in app.routes],
+    }
