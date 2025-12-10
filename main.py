@@ -311,7 +311,7 @@ async def get_chunk_by_id(chunk_id: str):
 
 @app.post("/extract-concepts")
 async def extract_concepts_from_chunks(
-    model: str = "gemini-2.0-flash-exp",
+    model: str = "gemini-2.5-flash",
 ) -> Dict[str, Any]:
     """
     Extract concepts from all chunks using Google Gemini API.
