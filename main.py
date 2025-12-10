@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 import PyPDF2
 import io
 import os
+import time
 from datetime import datetime
 from typing import Dict, Any, List, Optional
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -31,11 +32,11 @@ gemini_client = None
 if gemini_api_key:
     try:
         gemini_client = genai.Client(api_key=gemini_api_key)
-        print("✅ Google Gemini API client initialized successfully")
+        print("âœ… Google Gemini API client initialized successfully")
     except Exception as e:
-        print(f"⚠️  Warning: Could not initialize Gemini client: {e}")
+        print(f"âš ï¸  Warning: Could not initialize Gemini client: {e}")
 else:
-    print("⚠️  Warning: GEMINI_API_KEY not set in environment or .env file.")
+    print("âš ï¸  Warning: GEMINI_API_KEY not set in environment or .env file.")
     print("    Concept extraction will not work.")
 
 # Initialize Neo4j driver
@@ -51,13 +52,13 @@ if neo4j_uri and neo4j_password:
         )
         # Test connection
         neo4j_driver.verify_connectivity()
-        print("✅ Neo4j driver initialized successfully")
+        print("âœ… Neo4j driver initialized successfully")
         print(f"   Connected to: {neo4j_uri}")
     except Exception as e:
-        print(f"⚠️  Warning: Could not initialize Neo4j driver: {e}")
+        print(f"âš ï¸  Warning: Could not initialize Neo4j driver: {e}")
         print("    Graph creation will not work.")
 else:
-    print("⚠️  Warning: NEO4J_URI or NEO4J_PASSWORD not set.")
+    print("âš ï¸  Warning: NEO4J_URI or NEO4J_PASSWORD not set.")
     print("    Set these in your .env file to enable Neo4j graph creation.")
 
 # CORS middleware for frontend communication
@@ -311,7 +312,7 @@ async def get_chunk_by_id(chunk_id: str):
 
 @app.post("/extract-concepts")
 async def extract_concepts_from_chunks(
-    model: str = "gemini-2.5-flash",
+    model: str = "gemini-2.0-flash-exp",
 ) -> Dict[str, Any]:
     """
     Extract concepts from all chunks using Google Gemini API.
@@ -326,7 +327,7 @@ async def extract_concepts_from_chunks(
         model: Gemini model to use (default: gemini-2.0-flash-exp)
 
     Returns:
-        JSON with Document → Concepts → Chunks hierarchy
+        JSON with Document â†’ Concepts â†’ Chunks hierarchy
     """
     if chunks_store["document_id"] is None:
         raise HTTPException(
@@ -341,7 +342,7 @@ async def extract_concepts_from_chunks(
         )
 
     try:
-        print(f"\n🤖 Starting concept extraction with {model}...")
+        print(f"\nðŸ¤– Starting concept extraction with {model}...")
 
         chunks = chunks_store["chunks"]
         concepts_map = {}  # concept_name -> [chunk_ids]
@@ -387,17 +388,21 @@ Concepts:"""
                     concepts_map[primary_concept] = []
                 concepts_map[primary_concept].append(chunk["id"])
 
-                print(f"  ✓ Chunk {idx + 1}/{len(chunks)}: '{primary_concept}'")
+                print(f"  âœ“ Chunk {idx + 1}/{len(chunks)}: '{primary_concept}'")
+
+                # Add delay to avoid rate limits (10 requests/min = 6 seconds between requests)
+                if idx < len(chunks) - 1:  # Don't delay after last chunk
+                    time.sleep(6)
 
             except Exception as e:
-                print(f"  ⚠️  Error extracting concept for chunk {idx + 1}: {e}")
+                print(f"  âš ï¸  Error extracting concept for chunk {idx + 1}: {e}")
                 # Fallback to "General" if API call fails
                 chunk["concept"] = "General"
                 if "General" not in concepts_map:
                     concepts_map["General"] = []
                 concepts_map["General"].append(chunk["id"])
 
-        # Build hierarchical structure: Document → Concepts → Chunks
+        # Build hierarchical structure: Document â†’ Concepts â†’ Chunks
         concept_list = []
         concept_id = 1
 
@@ -431,7 +436,7 @@ Concepts:"""
             "message": f"Extracted {len(concept_list)} concepts from {len(chunks)} chunks",
         }
 
-        print(f"\n✅ Concept extraction complete!")
+        print(f"\nâœ… Concept extraction complete!")
         print(f"   - Total concepts: {len(concept_list)}")
         print(f"   - Concepts: {', '.join([c['name'] for c in concept_list])}")
 
@@ -505,7 +510,7 @@ async def generate_embeddings(model: str = "gemini-embedding-001") -> Dict[str, 
         model: Embedding model to use (default: gemini-embedding-001)
 
     Returns:
-        JSON with Document → Concepts → Chunks hierarchy including embeddings
+        JSON with Document â†’ Concepts â†’ Chunks hierarchy including embeddings
     """
     if chunks_store["document_id"] is None:
         raise HTTPException(
@@ -520,7 +525,7 @@ async def generate_embeddings(model: str = "gemini-embedding-001") -> Dict[str, 
         )
 
     try:
-        print(f"\n📢 Starting embedding generation with {model}...")
+        print(f"\nðŸ“¢ Starting embedding generation with {model}...")
 
         chunks = chunks_store["chunks"]
 
@@ -541,11 +546,11 @@ async def generate_embeddings(model: str = "gemini-embedding-001") -> Dict[str, 
                 chunk["embedding"] = embedding
 
                 print(
-                    f"  ✓ Chunk {idx + 1}/{len(chunks)}: Generated {len(embedding)}-dim embedding"
+                    f"  âœ“ Chunk {idx + 1}/{len(chunks)}: Generated {len(embedding)}-dim embedding"
                 )
 
             except Exception as e:
-                print(f"  ⚠️  Error generating embedding for chunk {idx + 1}: {e}")
+                print(f"  âš ï¸  Error generating embedding for chunk {idx + 1}: {e}")
                 # Leave embedding as None if API call fails
                 chunk["embedding"] = None
 
@@ -607,7 +612,7 @@ async def generate_embeddings(model: str = "gemini-embedding-001") -> Dict[str, 
                 "message": f"Generated embeddings for {len(chunks)} chunks using {model}",
             }
 
-        print(f"\n✅ Embedding generation complete!")
+        print(f"\nâœ… Embedding generation complete!")
         print(f"   - Total embeddings: {len(chunks)}")
         if chunks and chunks[0]["embedding"]:
             print(f"   - Dimensions: {len(chunks[0]['embedding'])}")
@@ -623,7 +628,7 @@ async def generate_embeddings(model: str = "gemini-embedding-001") -> Dict[str, 
 @app.post("/create-neo4j-graph")
 async def create_neo4j_graph() -> Dict[str, Any]:
     """
-    Create Neo4j graph with Document → Concepts → Chunks hierarchy.
+    Create Neo4j graph with Document â†’ Concepts â†’ Chunks hierarchy.
 
     This will:
     1. Clear existing graph data
@@ -666,7 +671,7 @@ async def create_neo4j_graph() -> Dict[str, Any]:
         )
 
     try:
-        print("\n🗃️  Creating Neo4j graph...")
+        print("\nðŸ—ƒï¸  Creating Neo4j graph...")
 
         with neo4j_driver.session() as session:
             # Step 1: Clear existing data (for hackathon demo)
@@ -768,9 +773,9 @@ async def create_neo4j_graph() -> Dict[str, Any]:
                         }}
                     }}
                 """)
-                print(f"    ✓ Vector index created ({embedding_dim} dimensions)")
+                print(f"    âœ“ Vector index created ({embedding_dim} dimensions)")
             except Exception as e:
-                print(f"    ⚠️  Could not create vector index: {e}")
+                print(f"    âš ï¸  Could not create vector index: {e}")
 
             # Step 7: Create RELATED_TO relationships (Smart Hybrid approach)
             print("  Creating RELATED_TO relationships...")
@@ -834,7 +839,7 @@ async def create_neo4j_graph() -> Dict[str, Any]:
 
                     related_count += 1
 
-            print(f"    ✓ Created {related_count} RELATED_TO relationships")
+            print(f"    âœ“ Created {related_count} RELATED_TO relationships")
 
             # Get graph statistics
             result = session.run("""
@@ -850,7 +855,7 @@ async def create_neo4j_graph() -> Dict[str, Any]:
             """)
             stats = result.single()
 
-        print("\n✅ Neo4j graph created successfully!")
+        print("\nâœ… Neo4j graph created successfully!")
         print(f"   - Documents: {stats['documents']}")
         print(f"   - Concepts: {stats['concepts']}")
         print(f"   - Chunks: {stats['chunks']}")
@@ -1106,18 +1111,10 @@ async def shutdown_event():
     """Close Neo4j driver on shutdown"""
     if neo4j_driver:
         neo4j_driver.close()
-        print("✅ Neo4j driver closed")
+        print("âœ… Neo4j driver closed")
 
 
 if __name__ == "__main__":
     import uvicorn
 
     uvicorn.run(app, host="0.0.0.0", port=8000)
-
-
-@app.get("/version")
-async def version():
-    return {
-        "version": "1.0.1",  # increment this each deploy
-        "endpoints": [route.path for route in app.routes],
-    }
