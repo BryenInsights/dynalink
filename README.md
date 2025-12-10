@@ -1,4 +1,4 @@
-# GraphRAG Backend 🚀
+# Dynalink Backend 🚀
 
 A FastAPI backend that transforms PDF documents into an interactive knowledge graph using AI.
 
