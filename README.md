@@ -4,6 +4,12 @@
 
 Built during the **AI Tinkerers Hackathon @ Generation AI Paris 2025**.
 
+## 🎬 Demo
+
+![DynaLink Demo](assets/dynalink_demo.gif)
+
+*Watch how DynaLink visualizes document chunks retrieval in real-time*
+
 ## 💡 What It Does
 *   **📄 PDF to Knowledge Graph**: Automatically dissects PDFs into chapters and concepts using Gemini, visualizing them as an interactive force-directed graph (D3.js).
 *   **🧠 Visualized Thinking**: Watch the AI search in real-time! DynaLink animates the Hybrid Search process, showing how it combines **Semantic** (vector) and **Keyword** matching to find the best context.
